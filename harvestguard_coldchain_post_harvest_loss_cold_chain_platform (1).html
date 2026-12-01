@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HarvestGuard ColdChain — Post-Harvest Loss &amp; Cold-Chain Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #090e1a;
+      color: #f8fafc;
+      overflow-x: clip;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      max-width: 100%;
+    }
+
+    /* Custom subtle scrollbars for dark slate surface */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Custom range slider styling */
+    input[type="range"].hg-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 9999px;
+      background: #1e293b;
+      outline: none;
+    }
+
+    input[type="range"].hg-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #10b981;
+      border: 3px solid #090e1a;
+      cursor: pointer;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.5);
+    }
+
+    input[type="range"].hg-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #10b981;
+      border: 3px solid #090e1a;
+      cursor: pointer;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.5);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#090e1a] text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <!-- Non-blocking Toast / Status Notification -->
+  <div
+    id="hgToast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-4 right-4 z-50 hidden max-w-[calc(100vw-2rem)] rounded-2xl border border-emerald-500/40 bg-slate-900/95 px-4 py-3 text-sm font-medium text-slate-100 shadow-2xl backdrop-blur-md"
+  >
+    <div class="flex items-start justify-between gap-3">
+      <p id="hgToastMessage" class="min-w-0 leading-snug break-words"></p>
+      <button
+        id="hgToastClose"
+        type="button"
+        aria-label="Dismiss notification"
+        class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white"
+      >
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Top Navigation & Role Switcher -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-[#0b1220]/95 backdrop-blur-md">
+    <div class="mx-auto max-w-7xl px-3 py-3 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand Identity -->
+        <div class="flex min-w-0 items-center gap-3">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-slate-950 shadow-sm">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="truncate text-base font-extrabold tracking-tight text-white sm:text-lg">
+                HarvestGuard <span class="text-emerald-400">ColdChain</span>
+              </span>
+              <span class="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 sm:inline-block">
+                Zero-Spoilage Network
+              </span>
+            </div>
+            <p class="truncate text-xs text-slate-400">
+              Cold Storage · Perishable Trading · Post-Harvest Loss Recovery
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Controls: Active Role Badge + Currency Switcher -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            id="activeRolePill"
+            class="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200"
+          >
+            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            <span id="activeRoleLabel">Buyer &amp; Cold-Slot Booker</span>
+          </span>
+
+          <!-- Currency Toggle (KES / USD) -->
+          <div
+            role="group"
+            aria-label="Currency selector"
+            class="inline-flex min-h-[38px] items-center rounded-xl border border-slate-700 bg-slate-900 p-1"
+          >
+            <button
+              id="currKesBtn"
+              type="button"
+              class="min-h-[30px] rounded-lg px-2.5 py-1 text-xs font-bold transition"
+            >
+              KES
+            </button>
+            <button
+              id="currUsdBtn"
+              type="button"
+              class="min-h-[30px] rounded-lg px-2.5 py-1 text-xs font-bold transition"
+            >
+              USD
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Screen Navigation Tabs -->
+      <nav
+        aria-label="Primary workspace views"
+        class="-mx-3 mt-3 flex gap-1.5 overflow-x-auto border-t border-slate-800/80 px-3 pt-2.5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+      >
+        <button
+          type="button"
+          data-screen="marketplace"
+          class="hg-nav-tab inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition sm:text-sm"
+        >
+          <span>Marketplace &amp; Cold Slots</span>
+        </button>
+        <button
+          type="button"
+          data-screen="calculator"
+          class="hg-nav-tab inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition sm:text-sm"
+        >
+          <span>Spoilage &amp; Profit Calculator</span>
+        </button>
+        <button
+          type="button"
+          data-screen="operator"
+          class="hg-nav-tab inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition sm:text-sm"
+        >
+          <span>Operator &amp; Farmer Console</span>
+        </button>
+        <button
+          type="button"
+          data-screen="monetization"
+          class="hg-nav-tab inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition sm:text-sm"
+        >
+          <span>Monetization &amp; Revenue Engine</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Application Shell -->
+  <main class="mx-auto max-w-7xl px-3 py-6 sm:px-6 lg:px-8">
+    <!-- Top Executive Summary Strip (Always visible across screens) -->
+    <section aria-label="Platform impact and revenue snapshot" class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/85 p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Produce Saved From Spoilage</div>
+        <div id="kpiSavedKg" class="mt-1.5 text-2xl font-extrabold text-emerald-400">0 kg</div>
+        <p id="kpiSavedSub" class="mt-1 text-xs text-slate-400">Across chilled batches &amp; cold bookings</p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/85 p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Gross GMV Facilitated</div>
+        <div id="kpiGmv" class="mt-1.5 text-2xl font-extrabold text-white">KES 0</div>
+        <p class="mt-1 text-xs text-slate-400">Cold slots + Grade A batch transactions</p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/85 p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Platform Revenue (Realized + Sim)</div>
+        <div id="kpiPlatformRev" class="mt-1.5 text-2xl font-extrabold text-amber-400">KES 0</div>
+        <p id="kpiPlatformRevSub" class="mt-1 text-xs text-slate-400">Commissions + SaaS &amp; featured slots</p>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/85 p-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Cold Hubs &amp; Batches</div>
+        <div id="kpiActiveCounts" class="mt-1.5 text-2xl font-extrabold text-sky-400">0 Hubs · 0 Batches</div>
+        <p class="mt-1 text-xs text-slate-400">Solar &amp; grid chillers online</p>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: COLD-CHAIN & SPOILAGE MARKETPLACE                           -->
+    <!-- ===================================================================== -->
+    <section id="screen-marketplace" class="hg-screen space-y-6">
+      <div class="flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/30 p-5 sm:p-6 lg:flex-row lg:items-center">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+            Post-Harvest Loss Marketplace
+          </div>
+          <h1 class="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            Book Cold-Storage Slots &amp; Source Chilled Produce Directly
+          </h1>
+          <p class="mt-2 text-sm leading-relaxed text-slate-300">
+            Up to 30–50% of fresh fruits, vegetables, dairy, and fish spoil before reaching buyers without rapid cooling. Reserve solar or grid cold-room capacity or buy verified chilled batches while logging transparent platform fees.
+          </p>
+        </div>
+
+        <!-- Role Perspective Switcher -->
+        <div class="w-full rounded-2xl border border-slate-800 bg-slate-950/75 p-4 lg:w-80">
+          <label for="roleSelector" class="block text-xs font-bold uppercase tracking-wider text-slate-400">
+            Active Workspace Role
+          </label>
+          <select
+            id="roleSelector"
+            class="mt-2 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none"
+          >
+            <option value="Buyer">Commercial Buyer (Source Chilled Produce)</option>
+            <option value="Farmer">Smallholder Farmer (Book Cold Slots &amp; Sell)</option>
+            <option value="Hub Operator">Cold-Hub Operator (Manage Rooms &amp; Capacity)</option>
+          </select>
+          <p class="mt-2 text-xs text-slate-400">
+            Switching roles tailors your booking and batch workflow across screens.
+          </p>
+        </div>
+      </div>
+
+      <!-- Search & Filter Toolbar -->
+      <div class="grid grid-cols-1 gap-3 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="lg:col-span-2">
+          <label for="marketSearch" class="block text-xs font-semibold text-slate-400">Search Hubs, Crops, or Regions</label>
+          <input
+            id="marketSearch"
+            type="search"
+            placeholder="e.g. Avocado, Tilapia, Machakos, Solar Chiller..."
+            class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="marketCommodityFilter" class="block text-xs font-semibold text-slate-400">Produce / Commodity</label>
+          <select
+            id="marketCommodityFilter"
+            class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+          >
+            <option value="ALL">All Produce Types</option>
+            <option value="Avocados">Avocados</option>
+            <option value="Mangoes">Mangoes</option>
+            <option value="Irish Potatoes">Irish Potatoes</option>
+            <option value="Tilapia/Fish">Tilapia / Fish</option>
+            <option value="Fresh Milk">Fresh Milk</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="marketStorageFilter" class="block text-xs font-semibold text-slate-400">Cooling &amp; Grade Status</label>
+          <select
+            id="marketStorageFilter"
+            class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+          >
+            <option value="ALL">All Listings</option>
+            <option value="CHILLED">Grade A Chilled / Cold Slots</option>
+            <option value="AMBIENT">Ambient / Urgent Pre-Cool</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Cold-Storage Cooling Hubs Grid -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold text-white">Active Cold-Storage &amp; Cooling Hubs</h2>
+          <span class="text-xs text-slate-400">Reserve capacity in kg/litres or days to extend shelf life</span>
+        </div>
+        <div id="coolingHubsGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Produce Batches Grid (Grade A Chilled vs Ambient Uncooled) -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold text-white">Available Produce Batches</h2>
+          <span class="text-xs text-slate-400">Compare Grade A chilled batches against ambient uncooled lots</span>
+        </div>
+        <div id="produceBatchesGrid" class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Recent Transactions & Revenue Ledger -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white sm:text-lg">Live Booking &amp; Transaction Ledger</h2>
+            <p class="text-xs text-slate-400">Every cold-slot reservation and batch purchase updates platform commission &amp; volume</p>
+          </div>
+          <span id="ledgerCountBadge" class="rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-300">
+            0 Records
+          </span>
+        </div>
+        <div id="marketplaceLedger" class="mt-4 space-y-2.5">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: INTERACTIVE SPOILAGE LOSS & REVENUE CALCULATOR             -->
+    <!-- ===================================================================== -->
+    <section id="screen-calculator" class="hg-screen hidden space-y-6">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6">
+        <div class="max-w-3xl">
+          <span class="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
+            Spoilage Economics &amp; ROI Model
+          </span>
+          <h1 class="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            Spoilage Loss &amp; Cold-Chain Recovery Calculator
+          </h1>
+          <p class="mt-2 text-sm leading-relaxed text-slate-300">
+            Adjust crop type, batch size, days to market, spoilage rates, market prices, and cooling fees to model net recovered value, seller payout, and platform transaction commission.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Calculator Inputs Panel -->
+        <div class="space-y-5 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 sm:p-6 lg:col-span-7">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="calcCrop" class="block text-xs font-semibold text-slate-300">Produce / Commodity</label>
+              <select
+                id="calcCrop"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none"
+              >
+                <option value="Avocados">Avocados (Hass / Fuerte)</option>
+                <option value="Mangoes">Mangoes (Apple / Ngowe)</option>
+                <option value="Irish Potatoes">Irish Potatoes (Shangi)</option>
+                <option value="Tilapia/Fish">Tilapia / Fish (Chilled)</option>
+                <option value="Fresh Milk">Fresh Milk (Chilled Litres)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="calcCoolingFee" class="block text-xs font-semibold text-slate-300">
+                Cooling Fee (<span class="hg-curr-code">KES</span> / unit / day)
+              </label>
+              <input
+                id="calcCoolingFee"
+                type="number"
+                step="0.5"
+                min="0"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <!-- Batch Weight / Volume Slider -->
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <label for="calcBatchQty" class="text-xs font-semibold text-slate-300">Batch Size (kg or litres)</label>
+              <span id="calcBatchQtyDisplay" class="text-sm font-bold text-emerald-400">1,000 units</span>
+            </div>
+            <input
+              id="calcBatchQty"
+              type="range"
+              min="100"
+              max="20000"
+              step="100"
+              class="hg-slider mt-2"
+            />
+          </div>
+
+          <!-- Days to Market Slider -->
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <label for="calcDays" class="text-xs font-semibold text-slate-300">Storage / Transit Days to Market</label>
+              <span id="calcDaysDisplay" class="text-sm font-bold text-sky-400">7 days</span>
+            </div>
+            <input
+              id="calcDays"
+              type="range"
+              min="1"
+              max="30"
+              step="1"
+              class="hg-slider mt-2"
+            />
+          </div>
+
+          <!-- Ambient vs Chilled Spoilage Sliders -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <label for="calcAmbientSpoilage" class="text-xs font-semibold text-slate-300">Ambient Spoilage Loss (%)</label>
+                <span id="calcAmbientSpoilageDisplay" class="text-sm font-bold text-rose-400">38%</span>
+              </div>
+              <input
+                id="calcAmbientSpoilage"
+                type="range"
+                min="5"
+                max="85"
+                step="1"
+                class="hg-slider mt-2"
+              />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <label for="calcChilledSpoilage" class="text-xs font-semibold text-slate-300">Chilled Spoilage Loss (%)</label>
+                <span id="calcChilledSpoilageDisplay" class="text-sm font-bold text-emerald-400">5%</span>
+              </div>
+              <input
+                id="calcChilledSpoilage"
+                type="range"
+                min="0"
+                max="40"
+                step="1"
+                class="hg-slider mt-2"
+              />
+            </div>
+          </div>
+
+          <!-- Prices Grid -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="calcFreshPrice" class="block text-xs font-semibold text-slate-300">
+                Grade A Fresh Price (<span class="hg-curr-code">KES</span> / unit)
+              </label>
+              <input
+                id="calcFreshPrice"
+                type="number"
+                step="1"
+                min="1"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="calcDistressedPrice" class="block text-xs font-semibold text-slate-300">
+                Spoiled / Distressed Salvage Price (<span class="hg-curr-code">KES</span> / unit)
+              </label>
+              <input
+                id="calcDistressedPrice"
+                type="number"
+                step="1"
+                min="0"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
+            <button
+              id="calcResetCropDefaultsBtn"
+              type="button"
+              class="min-h-[42px] rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+            >
+              Reset Crop Defaults
+            </button>
+            <button
+              id="calcLogScenarioBtn"
+              type="button"
+              class="min-h-[42px] rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+            >
+              Record Simulated Fee to Engine
+            </button>
+          </div>
+        </div>
+
+        <!-- Calculator Results & Visual Comparison Panel -->
+        <div class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 sm:p-6 lg:col-span-5">
+          <h2 class="text-lg font-bold text-white">Projected Cold-Chain Outcomes</h2>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+              <div class="text-xs font-semibold text-emerald-300">Net Recovered Value Uplift</div>
+              <div id="calcNetUplift" class="mt-1 text-2xl font-extrabold text-emerald-400">KES 0</div>
+              <p id="calcRecoveredUnits" class="mt-1 text-xs text-slate-300">0 units saved from spoilage</p>
+            </div>
+
+            <div class="rounded-xl border border-slate-800 bg-slate-950/75 p-4">
+              <div class="text-xs font-semibold text-slate-400">Farmer / Seller Net Earnings</div>
+              <div id="calcSellerNet" class="mt-1 text-xl font-extrabold text-white">KES 0</div>
+              <p id="calcCoolingCostNote" class="mt-1 text-xs text-slate-400">After cooling fee &amp; platform take</p>
+            </div>
+
+            <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
+              <div class="text-xs font-semibold text-amber-300">Platform Transaction Commission</div>
+              <div id="calcPlatformFee" class="mt-1 text-xl font-extrabold text-amber-400">KES 0</div>
+              <p id="calcShelfGainText" class="mt-1 text-xs text-slate-300">Shelf-life extension: +0 days</p>
+            </div>
+          </div>
+
+          <!-- Responsive Comparison Bars: Ambient vs Chilled -->
+          <div class="space-y-4 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Revenue Comparison: Uncooled Ambient vs. Cold-Chain
+            </div>
+
+            <div>
+              <div class="mb-1 flex justify-between text-xs">
+                <span class="font-semibold text-rose-300">Ambient Uncooled Gross Value</span>
+                <span id="calcAmbientGrossVal" class="font-bold text-rose-300">KES 0</span>
+              </div>
+              <div class="h-3 w-full overflow-hidden rounded-full bg-slate-800">
+                <div id="calcAmbientBar" class="h-full rounded-full bg-rose-500 transition-all duration-300" style="width: 30%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="mb-1 flex justify-between text-xs">
+                <span class="font-semibold text-emerald-300">Cold-Chain Gross Value</span>
+                <span id="calcChilledGrossVal" class="font-bold text-emerald-300">KES 0</span>
+              </div>
+              <div class="h-3 w-full overflow-hidden rounded-full bg-slate-800">
+                <div id="calcChilledBar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 75%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 3: FARMER & COLD-HUB OPERATOR CONSOLE                         -->
+    <!-- ===================================================================== -->
+    <section id="screen-operator" class="hg-screen hidden space-y-6">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6">
+        <div class="max-w-3xl">
+          <span class="inline-flex items-center rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-300">
+            Field &amp; Facility Operations
+          </span>
+          <h1 class="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            Farmer &amp; Cold-Hub Operator Console
+          </h1>
+          <p class="mt-2 text-sm leading-relaxed text-slate-300">
+            Register harvest batches or cold-storage units, log real-time temperature, relative humidity, and spoilage inspections, and advance batches through <strong class="text-white">Harvested &rarr; Chilled &rarr; Matched to Buyer &rarr; Sold</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Two Interactive Registration Forms -->
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <!-- Form 1: Register Harvest Batch -->
+        <form id="registerBatchForm" class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 sm:p-6">
+          <h2 class="text-lg font-bold text-white">Register New Harvest Batch</h2>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="batchFarmerName" class="block text-xs font-semibold text-slate-300">Farmer / Cooperative Name</label>
+              <input
+                id="batchFarmerName"
+                type="text"
+                required
+                placeholder="e.g. Kiambu Highlands Growers"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="batchCommodity" class="block text-xs font-semibold text-slate-300">Produce Type</label>
+              <select
+                id="batchCommodity"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+              >
+                <option value="Avocados">Avocados</option>
+                <option value="Mangoes">Mangoes</option>
+                <option value="Irish Potatoes">Irish Potatoes</option>
+                <option value="Tilapia/Fish">Tilapia / Fish</option>
+                <option value="Fresh Milk">Fresh Milk</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label for="batchQty" class="block text-xs font-semibold text-slate-300">Quantity (kg / L)</label>
+              <input
+                id="batchQty"
+                type="number"
+                min="10"
+                max="100000"
+                required
+                value="850"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="batchUnitPrice" class="block text-xs font-semibold text-slate-300">
+                Grade A Price (<span class="hg-curr-code">KES</span>)
+              </label>
+              <input
+                id="batchUnitPrice"
+                type="number"
+                min="1"
+                required
+                value="140"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="batchHubSelect" class="block text-xs font-semibold text-slate-300">Assigned Cold Hub</label>
+              <select
+                id="batchHubSelect"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+              >
+                <!-- Populated from hubs -->
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="min-h-[44px] w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+          >
+            Add Harvest Batch to Console &amp; Marketplace
+          </button>
+        </form>
+
+        <!-- Form 2: Register Cold-Storage Unit -->
+        <form id="registerHubForm" class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 sm:p-6">
+          <h2 class="text-lg font-bold text-white">Register New Cold-Storage Unit</h2>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="hubNameInput" class="block text-xs font-semibold text-slate-300">Cooling Hub Name</label>
+              <input
+                id="hubNameInput"
+                type="text"
+                required
+                placeholder="e.g. Kisumu Lakefront Solar Chiller"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="hubLocationInput" class="block text-xs font-semibold text-slate-300">Location / County</label>
+              <input
+                id="hubLocationInput"
+                type="text"
+                required
+                placeholder="e.g. Kisumu, Kenya"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label for="hubCapacityInput" class="block text-xs font-semibold text-slate-300">Capacity (kg)</label>
+              <input
+                id="hubCapacityInput"
+                type="number"
+                min="200"
+                max="500000"
+                required
+                value="5000"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="hubRateInput" class="block text-xs font-semibold text-slate-300">
+                Rate (<span class="hg-curr-code">KES</span>/kg/day)
+              </label>
+              <input
+                id="hubRateInput"
+                type="number"
+                step="0.5"
+                min="0.5"
+                required
+                value="6"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="hubPowerInput" class="block text-xs font-semibold text-slate-300">Power Source</label>
+              <select
+                id="hubPowerInput"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+              >
+                <option value="Solar + Battery">Solar + Battery</option>
+                <option value="Grid + Backup Solar">Grid + Backup Solar</option>
+                <option value="Hydro-Grid Chiller">Hydro-Grid Chiller</option>
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="min-h-[44px] w-full rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-sky-400"
+          >
+            Add Cold-Storage Unit to Network
+          </button>
+        </form>
+      </div>
+
+      <!-- Telemetry Check Logger & Active Batch Lifecycle Pipeline -->
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Log Temperature / Humidity / Spoilage Check -->
+        <form id="telemetryForm" class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 sm:p-6 lg:col-span-4">
+          <h2 class="text-lg font-bold text-white">Log Telemetry &amp; Quality Check</h2>
+          <div>
+            <label for="telemBatchSelect" class="block text-xs font-semibold text-slate-300">Select Batch</label>
+            <select
+              id="telemBatchSelect"
+              class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+            >
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label for="telemTemp" class="block text-xs font-semibold text-slate-300">Temp (°C)</label>
+              <input
+                id="telemTemp"
+                type="number"
+                step="0.5"
+                required
+                value="4.0"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="telemHumidity" class="block text-xs font-semibold text-slate-300">RH (%)</label>
+              <input
+                id="telemHumidity"
+                type="number"
+                min="10"
+                max="100"
+                required
+                value="88"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="telemSpoilage" class="block text-xs font-semibold text-slate-300">Spoilage (%)</label>
+              <input
+                id="telemSpoilage"
+                type="number"
+                step="0.5"
+                min="0"
+                max="100"
+                required
+                value="2.5"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="min-h-[44px] w-full rounded-xl border border-amber-500/40 bg-amber-500/15 px-4 py-2.5 text-sm font-bold text-amber-300 transition hover:bg-amber-500/25"
+          >
+            Save Telemetry Reading
+          </button>
+        </form>
+
+        <!-- Active Batches Lifecycle Table / Cards -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 sm:p-6 lg:col-span-8">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-bold text-white">Active Batches &amp; Lifecycle Stage</h2>
+              <p class="text-xs text-slate-400">Advance batches: Harvested &rarr; Chilled &rarr; Matched to Buyer &rarr; Sold</p>
+            </div>
+          </div>
+          <div id="operatorBatchesList" class="mt-4 space-y-3">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 4: MONETIZATION & REVENUE ENGINE                               -->
+    <!-- ===================================================================== -->
+    <section id="screen-monetization" class="hg-screen hidden space-y-6">
+      <div class="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/25 p-5 sm:p-6">
+        <div class="max-w-3xl">
+          <span class="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
+            Sustainable Revenue Model &amp; Unit Economics
+          </span>
+          <h1 class="mt-2.5 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            Monetization &amp; Revenue Engine
+          </h1>
+          <p class="mt-2 text-sm leading-relaxed text-slate-300">
+            Configure how HarvestGuard ColdChain earns money across cold-storage booking commissions, buyer matchmaking &amp; escrow fees, Pro Operator SaaS subscriptions, and featured hub placements—combining live marketplace activity with monthly network projections.
+          </p>
+        </div>
+      </div>
+
+      <!-- Revenue Configuration Controls + Live Breakdown -->
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Revenue Parameters Form -->
+        <div class="space-y-5 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 sm:p-6 lg:col-span-6">
+          <h2 class="text-lg font-bold text-white">Configure Revenue Streams</h2>
+
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <label for="cfgStorageComm" class="text-xs font-semibold text-slate-300">Cold-Storage Booking Commission (%)</label>
+              <span id="cfgStorageCommVal" class="text-sm font-bold text-emerald-400">12%</span>
+            </div>
+            <input id="cfgStorageComm" type="range" min="2" max="30" step="1" class="hg-slider mt-2" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <label for="cfgEscrowFee" class="text-xs font-semibold text-slate-300">Buyer Matchmaking &amp; Escrow Fee (%)</label>
+              <span id="cfgEscrowFeeVal" class="text-sm font-bold text-sky-400">5%</span>
+            </div>
+            <input id="cfgEscrowFee" type="range" min="1" max="20" step="0.5" class="hg-slider mt-2" />
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="cfgProPrice" class="block text-xs font-semibold text-slate-300">
+                Pro Operator SaaS (<span class="hg-curr-code">KES</span> / mo)
+              </label>
+              <input
+                id="cfgProPrice"
+                type="number"
+                min="0"
+                step="100"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="cfgProSubs" class="block text-xs font-semibold text-slate-300">Active Pro Subscribers</label>
+              <input
+                id="cfgProSubs"
+                type="number"
+                min="0"
+                step="1"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="cfgFeaturedPrice" class="block text-xs font-semibold text-slate-300">
+                Featured Hub Slot (<span class="hg-curr-code">KES</span> / mo)
+              </label>
+              <input
+                id="cfgFeaturedPrice"
+                type="number"
+                min="0"
+                step="100"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label for="cfgFeaturedCount" class="block text-xs font-semibold text-slate-300">Featured Hubs Active</label>
+              <input
+                id="cfgFeaturedCount"
+                type="number"
+                min="0"
+                step="1"
+                class="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Revenue Breakdown & Unit Economics -->
+        <div class="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/85 p-5 sm:p-6 lg:col-span-6">
+          <h2 class="text-lg font-bold text-white">Live &amp; Projected Earnings Breakdown</h2>
+
+          <div class="space-y-3 rounded-xl border border-slate-800 bg-slate-950/75 p-4 text-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-300">Realized Booking &amp; Sale Commissions</span>
+              <span id="revRealizedComm" class="font-bold text-emerald-400">KES 0</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-300">Projected Monthly Marketplace Commissions</span>
+              <span id="revProjectedComm" class="font-bold text-sky-400">KES 0</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-300">Monthly Pro Operator SaaS MRR</span>
+              <span id="revSaasMrr" class="font-bold text-amber-300">KES 0</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-300">Monthly Featured Hub Placement Revenue</span>
+              <span id="revFeaturedMrr" class="font-bold text-purple-300">KES 0</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 border-t border-slate-800 pt-3 text-base font-extrabold">
+              <span class="text-white">Total Combined Platform Revenue</span>
+              <span id="revTotalCombined" class="text-emerald-400">KES 0</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+              <div class="text-xs text-slate-400">Avg. Take Rate per Transaction</div>
+              <div id="unitAvgTakeRate" class="mt-1 text-lg font-bold text-white">8.5%</div>
+            </div>
+            <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+              <div class="text-xs text-slate-400">Monthly Recurring Share</div>
+              <div id="unitRecurringShare" class="mt-1 text-lg font-bold text-amber-300">0%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Backup & State Persistence Panel -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/85 p-5 sm:p-6">
+        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h2 class="text-lg font-bold text-white">State Persistence &amp; JSON Backup</h2>
+            <p class="mt-1 text-xs text-slate-400 sm:text-sm">
+              All hubs, batches, bookings, calculator settings, and revenue rules are saved locally in your browser. Export or import a JSON backup anytime.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <button
+              id="exportJsonBtn"
+              type="button"
+              class="min-h-[42px] rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+            >
+              Export JSON Backup
+            </button>
+            <label
+              for="importJsonInput"
+              class="inline-flex min-h-[42px] cursor-pointer items-center rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-bold text-white transition hover:bg-slate-700"
+            >
+              Import JSON Backup
+            </label>
+            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'harvestguard_coldchain_state_v1';
+      // Conversion reference: 1 USD = 130 KES
+      const USD_PER_KES = 1 / 130;
+
+      const LIFECYCLE_STAGES = [
+        'Harvested',
+        'Chilled',
+        'Matched to Buyer',
+        'Sold',
+      ];
+
+      const CROP_PROFILES = {
+        'Avocados': {
+          unit: 'kg',
+          freshPriceKes: 160,
+          distressedPriceKes: 45,
+          coolingFeeKesPerDay: 5,
+          ambientSpoilagePct: 36,
+          chilledSpoilagePct: 4,
+          shelfGainDays: 14,
+        },
+        'Mangoes': {
+          unit: 'kg',
+          freshPriceKes: 110,
+          distressedPriceKes: 30,
+          coolingFeeKesPerDay: 5,
+          ambientSpoilagePct: 44,
+          chilledSpoilagePct: 6,
+          shelfGainDays: 12,
+        },
+        'Irish Potatoes': {
+          unit: 'kg',
+          freshPriceKes: 65,
+          distressedPriceKes: 20,
+          coolingFeeKesPerDay: 3,
+          ambientSpoilagePct: 26,
+          chilledSpoilagePct: 3,
+          shelfGainDays: 28,
+        },
+        'Tilapia/Fish': {
+          unit: 'kg',
+          freshPriceKes: 420,
+          distressedPriceKes: 140,
+          coolingFeeKesPerDay: 10,
+          ambientSpoilagePct: 52,
+          chilledSpoilagePct: 5,
+          shelfGainDays: 6,
+        },
+        'Fresh Milk': {
+          unit: 'litres',
+          freshPriceKes: 75,
+          distressedPriceKes: 25,
+          coolingFeeKesPerDay: 4,
+          ambientSpoilagePct: 48,
+          chilledSpoilagePct: 3,
+          shelfGainDays: 5,
+        },
+      };
+
+      function getInitialState() {
+        return {
+          screen: 'marketplace',
+          role: 'Buyer',
+          currency: 'KES',
+          hubs: [
+            {
+              id: 'hub-machakos-solar',
+              name: 'Mwala Solar Cold-Room #1',
+              location: 'Machakos County',
+              powerType: 'Solar + Battery',
+              tempC: 3.5,
+              humidityPct: 90,
+              totalCapacityKg: 10000,
+              availableCapacityKg: 6800,
+              rateKesPerKgDay: 5,
+              shelfExtensionDays: 16,
+              featured: true,
+            },
+            {
+              id: 'hub-meru-avocado',
+              name: 'Imenti Fresh-Chill Hub',
+              location: 'Meru County',
+              powerType: 'Grid + Backup Solar',
+              tempC: 4.5,
+              humidityPct: 87,
+              totalCapacityKg: 15000,
+              availableCapacityKg: 9400,
+              rateKesPerKgDay: 6,
+              shelfExtensionDays: 18,
+              featured: true,
+            },
+            {
+              id: 'hub-naivasha-lake',
+              name: 'Lakefront Chiller & Ice Unit',
+              location: 'Naivasha / Nakuru',
+              powerType: 'Hydro-Grid Chiller',
+              tempC: 1.5,
+              humidityPct: 85,
+              totalCapacityKg: 8000,
+              availableCapacityKg: 4900,
+              rateKesPerKgDay: 8,
+              shelfExtensionDays: 9,
+              featured: false,
+            },
+          ],
+          batches: [
+            {
+              id: 'batch-101',
+              farmer: 'Upper Imenti Growers Co-op',
+              commodity: 'Avocados',
+              gradeStatus: 'CHILLED',
+              hubId: 'hub-meru-avocado',
+              qtyKg: 2400,
+              unitPriceKes: 165,
+              spoilagePct: 3.0,
+              tempC: 4.2,
+              humidityPct: 88,
+              shelfGainDays: 15,
+              stage: 'Chilled',
+            },
+            {
+              id: 'batch-102',
+              farmer: 'Kathiani Mango Farmers Group',
+              commodity: 'Mangoes',
+              gradeStatus: 'AMBIENT',
+              hubId: 'hub-machakos-solar',
+              qtyKg: 1600,
+              unitPriceKes: 105,
+              spoilagePct: 28.0,
+              tempC: 27.5,
+              humidityPct: 62,
+              shelfGainDays: 12,
+              stage: 'Harvested',
+            },
+            {
+              id: 'batch-103',
+              farmer: 'Rift Valley Aquaculture Hub',
+              commodity: 'Tilapia/Fish',
+              gradeStatus: 'CHILLED',
+              hubId: 'hub-naivasha-lake',
+              qtyKg: 1200,
+              unitPriceKes: 410,
+              spoilagePct: 4.0,
+              tempC: 1.8,
+              humidityPct: 86,
+              shelfGainDays: 6,
+              stage: 'Matched to Buyer',
+            },
+          ],
+          ledger: [
+            {
+              id: 'tx-init-1',
+              type: 'Cold Slot Booking',
+              description: 'Reserved 1,200 kg for 5 days at Mwala Solar Cold-Room #1',
+              grossKes: 30000,
+              platformFeeKes: 3600,
+              savedKg: 420,
+              timestamp: 'Initial Network Log',
+            },
+          ],
+          calculator: {
+            crop: 'Avocados',
+            batchQty: 1200,
+            days: 7,
+            ambientSpoilagePct: 36,
+            chilledSpoilagePct: 4,
+            freshPriceKes: 160,
+            distressedPriceKes: 45,
+            coolingFeeKesPerDay: 5,
+          },
+          monetization: {
+            storageCommissionPct: 12,
+            escrowFeePct: 5,
+            proPriceKes: 3500,
+            proSubscribers: 18,
+            featuredPriceKes: 6000,
+            featuredCount: 2,
+            simulatedCommissionKes: 0,
+            simulatedSavedKg: 0,
+          },
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return getInitialState();
+          const parsed = JSON.parse(raw);
+          const def = getInitialState();
+          return {
+            ...def,
+            ...parsed,
+            calculator: { ...def.calculator, ...(parsed.calculator || {}) },
+            monetization: { ...def.monetization, ...(parsed.monetization || {}) },
+            hubs: Array.isArray(parsed.hubs) && parsed.hubs.length ? parsed.hubs : def.hubs,
+            batches: Array.isArray(parsed.batches) ? parsed.batches : def.batches,
+            ledger: Array.isArray(parsed.ledger) ? parsed.ledger : def.ledger,
+          };
+        } catch (e) {
+          return getInitialState();
+        }
+      }
+
+      let state = loadState();
+      let toastTimer = null;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Safe fallback if storage unavailable
+        }
+      }
+
+      function showToast(message) {
+        const toast = document.getElementById('hgToast');
+        const msgEl = document.getElementById('hgToastMessage');
+        if (!toast || !msgEl) return;
+        msgEl.textContent = message;
+        toast.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 3800);
+      }
+
+      // Currency conversion & formatting helpers
+      function fromKes(amountKes) {
+        if (state.currency === 'USD') {
+          return amountKes * USD_PER_KES;
+        }
+        return amountKes;
+      }
+
+      function toKes(amountInCurrentCurrency) {
+        if (state.currency === 'USD') {
+          return amountInCurrentCurrency / USD_PER_KES;
+        }
+        return amountInCurrentCurrency;
+      }
+
+      function formatMoneyFromKes(amountKes, decimals = 0) {
+        const val = fromKes(amountKes);
+        if (state.currency === 'USD') {
+          return '$' + val.toLocaleString('en-US', {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: Math.max(decimals, 2),
+          });
+        }
+        return 'KES ' + Math.round(val).toLocaleString('en-US');
+      }
+
+      function getHubById(hubId) {
+        return state.hubs.find((h) => h.id === hubId) || state.hubs[0] || null;
+      }
+
+      // Top KPI summary calculation
+      function renderTopKpis() {
+        const ledgerSaved = state.ledger.reduce((acc, item) => acc + (Number(item.savedKg) || 0), 0);
+        const simSaved = Number(state.monetization.simulatedSavedKg) || 0;
+        const chilledBatchKg = state.batches
+          .filter((b) => b.gradeStatus === 'CHILLED')
+          .reduce((acc, b) => acc + Math.round((Number(b.qtyKg) || 0) * 0.25), 0);
+
+        const totalSavedKg = ledgerSaved + simSaved + chilledBatchKg;
+        const grossGmvKes = state.ledger.reduce((acc, item) => acc + (Number(item.grossKes) || 0), 0);
+        const realizedCommKes = state.ledger.reduce((acc, item) => acc + (Number(item.platformFeeKes) || 0), 0);
+        const simCommKes = Number(state.monetization.simulatedCommissionKes) || 0;
+        const saasMrrKes = (Number(state.monetization.proPriceKes) || 0) * (Number(state.monetization.proSubscribers) || 0);
+        const featuredMrrKes = (Number(state.monetization.featuredPriceKes) || 0) * (Number(state.monetization.featuredCount) || 0);
+        const totalPlatformRevKes = realizedCommKes + simCommKes + saasMrrKes + featuredMrrKes;
+
+        document.getElementById('kpiSavedKg').textContent = `${totalSavedKg.toLocaleString('en-US')} kg`;
+        document.getElementById('kpiGmv').textContent = formatMoneyFromKes(grossGmvKes);
+        document.getElementById('kpiPlatformRev').textContent = formatMoneyFromKes(totalPlatformRevKes);
+        document.getElementById('kpiActiveCounts').textContent = `${state.hubs.length} Hubs · ${state.batches.length} Batches`;
+
+        document.querySelectorAll('.hg-curr-code').forEach((el) => {
+          el.textContent = state.currency;
+        });
+      }
+
+      // Navigation & Role rendering
+      function setScreen(screenName) {
+        state.screen = screenName;
+        saveState();
+
+        document.querySelectorAll('.hg-screen').forEach((sec) => {
+          sec.classList.toggle('hidden', sec.id !== `screen-${screenName}`);
+        });
+
+        document.querySelectorAll('.hg-nav-tab').forEach((tab) => {
+          const isSelected = tab.getAttribute('data-screen') === screenName;
+          tab.className = `hg-nav-tab inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition sm:text-sm ${
+            isSelected
+              ? 'border-emerald-400 bg-emerald-500 text-slate-950 shadow-sm'
+              : 'border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700 hover:bg-slate-800 hover:text-white'
+          }`;
+        });
+
+        renderAll();
+      }
+
+      function renderRoleAndCurrencyHeader() {
+        const roleSelect = document.getElementById('roleSelector');
+        if (roleSelect) roleSelect.value = state.role;
+
+        const roleMap = {
+          Buyer: 'Buyer & Offtaker Mode',
+          Farmer: 'Farmer & Slot Booker Mode',
+          'Hub Operator': 'Cold-Hub Operator Mode',
+        };
+        document.getElementById('activeRoleLabel').textContent = roleMap[state.role] || state.role;
+
+        const kesBtn = document.getElementById('currKesBtn');
+        const usdBtn = document.getElementById('currUsdBtn');
+        if (state.currency === 'KES') {
+          kesBtn.className = 'min-h-[30px] rounded-lg bg-emerald-500 px-2.5 py-1 text-xs font-bold text-slate-950';
+          usdBtn.className = 'min-h-[30px] rounded-lg px-2.5 py-1 text-xs font-bold text-slate-400 hover:text-white';
+        } else {
+          usdBtn.className = 'min-h-[30px] rounded-lg bg-emerald-500 px-2.5 py-1 text-xs font-bold text-slate-950';
+          kesBtn.className = 'min-h-[30px] rounded-lg px-2.5 py-1 text-xs font-bold text-slate-400 hover:text-white';
+        }
+      }
+
+      // Screen 1: Marketplace rendering & booking
+      function renderMarketplace() {
+        const searchTerm = (document.getElementById('marketSearch').value || '').trim().toLowerCase();
+        const commodityFilter = document.getElementById('marketCommodityFilter').value;
+        const storageFilter = document.getElementById('marketStorageFilter').value;
+
+        // Render Cooling Hubs
+        const hubsGrid = document.getElementById('coolingHubsGrid');
+        const filteredHubs = state.hubs.filter((hub) => {
+          if (storageFilter === 'AMBIENT') return false;
+          if (!searchTerm) return true;
+          return (
+            hub.name.toLowerCase().includes(searchTerm) ||
+            hub.location.toLowerCase().includes(searchTerm) ||
+            hub.powerType.toLowerCase().includes(searchTerm)
+          );
+        });
+
+        if (!filteredHubs.length) {
+          hubsGrid.innerHTML = `<div class="col-span-full rounded-2xl border border-slate-800 bg-slate-900/70 p-6 text-center text-sm text-slate-400">No cooling hubs match the active filter.</div>`;
+        } else {
+          hubsGrid.innerHTML = filteredHubs
+            .map((hub) => {
+              const usedPct = Math.min(100, Math.round(((hub.totalCapacityKg - hub.availableCapacityKg) / Math.max(1, hub.totalCapacityKg)) * 100));
+              return `
+                <article class="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/90 p-5">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <span class="inline-block rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300">
+                          ${hub.powerType}
+                        </span>
+                        <h3 class="mt-2 text-base font-bold text-white">${hub.name}</h3>
+                        <p class="text-xs text-slate-400">${hub.location} · ${hub.tempC}°C · ${hub.humidityPct}% RH</p>
+                      </div>
+                      <span class="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-300">
+                        +${hub.shelfExtensionDays}d Shelf Life
+                      </span>
+                    </div>
+
+                    <div class="mt-4 space-y-1.5 text-xs">
+                      <div class="flex justify-between text-slate-300">
+                        <span>Available Cold Slot</span>
+                        <span class="font-bold text-white">${hub.availableCapacityKg.toLocaleString('en-US')} / ${hub.totalCapacityKg.toLocaleString('en-US')} kg</span>
+                      </div>
+                      <div class="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                        <div class="h-full rounded-full bg-sky-400" style="width: ${usedPct}%"></div>
+                      </div>
+                      <div class="flex justify-between pt-1 text-slate-400">
+                        <span>Cooling Fee</span>
+                        <span class="font-semibold text-emerald-400">${formatMoneyFromKes(hub.rateKesPerKgDay, 1)} / kg / day</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="mt-4 border-t border-slate-800 pt-3.5">
+                    <button
+                      type="button"
+                      data-book-hub="${hub.id}"
+                      ${hub.availableCapacityKg < 250 ? 'disabled' : ''}
+                      class="min-h-[42px] w-full rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      ${hub.availableCapacityKg < 250 ? 'Capacity Low' : 'Book 250 kg × 5-Day Cold Slot'}
+                    </button>
+                  </div>
+                </article>
+              `;
+            })
+            .join('');
+        }
+
+        // Render Produce Batches
+        const batchesGrid = document.getElementById('produceBatchesGrid');
+        const filteredBatches = state.batches.filter((b) => {
+          if (commodityFilter !== 'ALL' && b.commodity !== commodityFilter) return false;
+          if (storageFilter === 'CHILLED' && b.gradeStatus !== 'CHILLED') return false;
+          if (storageFilter === 'AMBIENT' && b.gradeStatus !== 'AMBIENT') return false;
+          if (!searchTerm) return true;
+          return (
+            b.commodity.toLowerCase().includes(searchTerm) ||
+            b.farmer.toLowerCase().includes(searchTerm) ||
+            b.gradeStatus.toLowerCase().includes(searchTerm)
+          );
+        });
+
+        if (!filteredBatches.length) {
+          batchesGrid.innerHTML = `<div class="col-span-full rounded-2xl border border-slate-800 bg-slate-900/70 p-6 text-center text-sm text-slate-400">No produce batches match your search/filter.</div>`;
+        } else {
+          batchesGrid.innerHTML = filteredBatches
+            .map((b) => {
+              const isChilled = b.gradeStatus === 'CHILLED';
+              const hub = getHubById(b.hubId);
+              const buyQty = Math.min(b.qtyKg, 200);
+              return `
+                <article class="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/90 p-5">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <span class="inline-block rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                          isChilled
+                            ? 'border border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+                            : 'border border-amber-500/30 bg-amber-500/15 text-amber-300'
+                        }">
+                          ${isChilled ? 'Grade A Chilled' : 'Ambient Uncooled'}
+                        </span>
+                        <h3 class="mt-2 text-base font-bold text-white">${b.commodity} · ${b.qtyKg.toLocaleString('en-US')} kg</h3>
+                        <p class="text-xs text-slate-400">Seller: ${b.farmer}</p>
+                      </div>
+                      <span class="shrink-0 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200">
+                        ${b.stage}
+                      </span>
+                    </div>
+
+                    <div class="mt-3.5 space-y-1 text-xs text-slate-300">
+                      <div class="flex justify-between">
+                        <span class="text-slate-400">Unit Price</span>
+                        <span class="font-bold text-white">${formatMoneyFromKes(b.unitPriceKes)} / kg</span>
+                      </div>
+                      <div class="flex justify-between">
+                        <span class="text-slate-400">Spoilage Risk</span>
+                        <span class="font-bold ${b.spoilagePct <= 10 ? 'text-emerald-400' : 'text-amber-400'}">${b.spoilagePct}%</span>
+                      </div>
+                      <div class="flex justify-between">
+                        <span class="text-slate-400">Temp / Hub</span>
+                        <span class="text-slate-200">${b.tempC}°C · ${hub ? hub.location : 'Field'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="mt-4 flex flex-wrap gap-2 border-t border-slate-800 pt-3.5">
+                    <button
+                      type="button"
+                      data-buy-batch="${b.id}"
+                      ${b.qtyKg <= 0 ? 'disabled' : ''}
+                      class="min-h-[42px] flex-1 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      ${b.qtyKg <= 0 ? 'Sold Out' : `Buy ${buyQty} kg`}
+                    </button>
+                    ${
+                      !isChilled && b.qtyKg > 0
+                        ? `<button
+                             type="button"
+                             data-chill-batch="${b.id}"
+                             class="min-h-[42px] rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-300 transition hover:bg-sky-500/25"
+                           >
+                             Move to Chiller
+                           </button>`
+                        : ''
+                    }
+                  </div>
+                </article>
+              `;
+            })
+            .join('');
+        }
+
+        // Bind booking & purchase buttons
+        hubsGrid.querySelectorAll('[data-book-hub]').forEach((btn) => {
+          btn.addEventListener('click', () => bookColdSlot(btn.getAttribute('data-book-hub'), 250, 5));
+        });
+
+        batchesGrid.querySelectorAll('[data-buy-batch]').forEach((btn) => {
+          btn.addEventListener('click', () => buyBatchLot(btn.getAttribute('data-buy-batch'), 200));
+        });
+
+        batchesGrid.querySelectorAll('[data-chill-batch]').forEach((btn) => {
+          btn.addEventListener('click', () => moveBatchToChiller(btn.getAttribute('data-chill-batch')));
+        });
+
+        // Render Ledger
+        const ledgerEl = document.getElementById('marketplaceLedger');
+        document.getElementById('ledgerCountBadge').textContent = `${state.ledger.length} Records`;
+        if (!state.ledger.length) {
+          ledgerEl.innerHTML = `<p class="text-xs text-slate-400">No bookings or batch purchases recorded yet.</p>`;
+        } else {
+          ledgerEl.innerHTML = state.ledger
+            .slice(0, 8)
+            .map(
+              (item) => `
+                <div class="flex flex-col justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/75 px-4 py-3 text-xs sm:flex-row sm:items-center">
+                  <div class="min-w-0">
+                    <span class="font-bold text-emerald-300">${item.type}</span>
+                    <span class="ml-2 text-slate-300 break-words">${item.description}</span>
+                  </div>
+                  <div class="flex shrink-0 items-center gap-3 font-semibold">
+                    <span class="text-white">Gross: ${formatMoneyFromKes(item.grossKes)}</span>
+                    <span class="text-amber-400">Fee: ${formatMoneyFromKes(item.platformFeeKes)}</span>
+                  </div>
+                </div>
+              `
+            )
+            .join('');
+        }
+      }
+
+      function bookColdSlot(hubId, qtyKg, days) {
+        const hub = getHubById(hubId);
+        if (!hub || hub.availableCapacityKg < qtyKg) {
+          showToast('Insufficient cold-storage capacity available in this hub.');
+          return;
+        }
+        hub.availableCapacityKg -= qtyKg;
+        const grossKes = qtyKg * days * (Number(hub.rateKesPerKgDay) || 5);
+        const commPct = Number(state.monetization.storageCommissionPct) || 12;
+        const feeKes = Math.round(grossKes * (commPct / 100));
+        const savedKg = Math.round(qtyKg * 0.35);
+
+        state.ledger.unshift({
+          id: 'tx-' + Date.now(),
+          type: 'Cold Slot Booking',
+          description: `Booked ${qtyKg} kg × ${days}d at ${hub.name}`,
+          grossKes,
+          platformFeeKes: feeKes,
+          savedKg,
+          timestamp: new Date().toLocaleTimeString(),
+        });
+
+        saveState();
+        renderAll();
+        showToast(`Reserved ${qtyKg} kg at ${hub.name}. Platform fee: ${formatMoneyFromKes(feeKes)}.`);
+      }
+
+      function buyBatchLot(batchId, requestedKg) {
+        const batch = state.batches.find((b) => b.id === batchId);
+        if (!batch || batch.qtyKg <= 0) return;
+
+        const qty = Math.min(batch.qtyKg, requestedKg);
+        batch.qtyKg -= qty;
+        if (batch.qtyKg === 0) {
+          batch.stage = 'Sold';
+        } else if (batch.stage === 'Harvested') {
+          batch.stage = 'Matched to Buyer';
+        }
+
+        const grossKes = qty * (Number(batch.unitPriceKes) || 100);
+        const escrowPct = Number(state.monetization.escrowFeePct) || 5;
+        const feeKes = Math.round(grossKes * (escrowPct / 100));
+        const savedKg = batch.gradeStatus === 'CHILLED' ? Math.round(qty * 0.25) : 0;
+
+        state.ledger.unshift({
+          id: 'tx-' + Date.now(),
+          type: 'Batch Purchase',
+          description: `Bought ${qty} kg ${batch.commodity} (${batch.gradeStatus === 'CHILLED' ? 'Grade A Chilled' : 'Ambient'})`,
+          grossKes,
+          platformFeeKes: feeKes,
+          savedKg,
+          timestamp: new Date().toLocaleTimeString(),
+        });
+
+        saveState();
+        renderAll();
+        showToast(`Purchased ${qty} kg ${batch.commodity}. Escrow fee recorded: ${formatMoneyFromKes(feeKes)}.`);
+      }
+
+      function moveBatchToChiller(batchId) {
+        const batch = state.batches.find((b) => b.id === batchId);
+        if (!batch) return;
+        const hub = getHubById(batch.hubId);
+        if (!hub || hub.availableCapacityKg < batch.qtyKg) {
+          showToast('Not enough free capacity in assigned cooling hub to chill this batch.');
+          return;
+        }
+        hub.availableCapacityKg -= batch.qtyKg;
+        batch.gradeStatus = 'CHILLED';
+        batch.stage = 'Chilled';
+        batch.spoilagePct = 4.0;
+        batch.tempC = hub.tempC;
+        batch.humidityPct = hub.humidityPct;
+
+        saveState();
+        renderAll();
+        showToast(`${batch.commodity} batch moved into ${hub.name} and upgraded to Grade A Chilled.`);
+      }
+
+      // Screen 2: Spoilage & Profit Calculator
+      function syncCalculatorInputsFromState() {
+        const c = state.calculator;
+        document.getElementById('calcCrop').value = c.crop;
+        document.getElementById('calcBatchQty').value = c.batchQty;
+        document.getElementById('calcDays').value = c.days;
+        document.getElementById('calcAmbientSpoilage').value = c.ambientSpoilagePct;
+        document.getElementById('calcChilledSpoilage').value = c.chilledSpoilagePct;
+        document.getElementById('calcFreshPrice').value = Math.round(fromKes(c.freshPriceKes));
+        document.getElementById('calcDistressedPrice').value = Math.round(fromKes(c.distressedPriceKes));
+        document.getElementById('calcCoolingFee').value = Number(fromKes(c.coolingFeeKesPerDay).toFixed(1));
+      }
+
+      function computeCalculatorMetrics() {
+        const c = state.calculator;
+        const profile = CROP_PROFILES[c.crop] || CROP_PROFILES['Avocados'];
+        const qty = Math.max(1, Number(c.batchQty) || 100);
+        const days = Math.max(1, Number(c.days) || 1);
+        const ambLoss = Math.min(95, Math.max(0, Number(c.ambientSpoilagePct) || 0)) / 100;
+        const chLoss = Math.min(95, Math.max(0, Number(c.chilledSpoilagePct) || 0)) / 100;
+        const freshPrice = Math.max(0, Number(c.freshPriceKes) || 0);
+        const distressedPrice = Math.max(0, Number(c.distressedPriceKes) || 0);
+        const coolFeePerDay = Math.max(0, Number(c.coolingFeeKesPerDay) || 0);
+
+        const ambientGoodUnits = qty * (1 - ambLoss);
+        const ambientBadUnits = qty * ambLoss;
+        const ambientGrossKes = ambientGoodUnits * freshPrice + ambientBadUnits * distressedPrice;
+
+        const chilledGoodUnits = qty * (1 - chLoss);
+        const chilledBadUnits = qty * chLoss;
+        const chilledGrossKes = chilledGoodUnits * freshPrice + chilledBadUnits * distressedPrice;
+
+        const coolingCostKes = qty * days * coolFeePerDay;
+        const grossUpliftKes = chilledGrossKes - ambientGrossKes;
+        const netUpliftKes = grossUpliftKes - coolingCostKes;
+
+        const commPct = (Number(state.monetization.storageCommissionPct) || 12) / 100;
+        const escrowPct = (Number(state.monetization.escrowFeePct) || 5) / 100;
+        const platformFeeKes = Math.round(coolingCostKes * commPct + chilledGrossKes * escrowPct);
+        const sellerNetKes = Math.round(chilledGrossKes - coolingCostKes - platformFeeKes);
+        const savedUnits = Math.max(0, Math.round(chilledGoodUnits - ambientGoodUnits));
+
+        return {
+          unit: profile.unit,
+          shelfGainDays: profile.shelfGainDays,
+          qty,
+          days,
+          ambPct: Math.round(ambLoss * 100),
+          chPct: Math.round(chLoss * 100),
+          ambientGrossKes,
+          chilledGrossKes,
+          coolingCostKes,
+          netUpliftKes,
+          platformFeeKes,
+          sellerNetKes,
+          savedUnits,
+        };
+      }
+
+      function renderCalculator() {
+        syncCalculatorInputsFromState();
+        const m = computeCalculatorMetrics();
+
+        document.getElementById('calcBatchQtyDisplay').textContent = `${m.qty.toLocaleString('en-US')} ${m.unit}`;
+        document.getElementById('calcDaysDisplay').textContent = `${m.days} ${m.days === 1 ? 'day' : 'days'}`;
+        document.getElementById('calcAmbientSpoilageDisplay').textContent = `${m.ambPct}%`;
+        document.getElementById('calcChilledSpoilageDisplay').textContent = `${m.chPct}%`;
+
+        document.getElementById('calcNetUplift').textContent = formatMoneyFromKes(m.netUpliftKes);
+        document.getElementById('calcRecoveredUnits').textContent = `${m.savedUnits.toLocaleString('en-US')} ${m.unit} saved vs. ambient`;
+        document.getElementById('calcSellerNet').textContent = formatMoneyFromKes(m.sellerNetKes);
+        document.getElementById('calcCoolingCostNote').textContent = `Cooling cost: ${formatMoneyFromKes(m.coolingCostKes)} · Net of platform fee`;
+        document.getElementById('calcPlatformFee').textContent = formatMoneyFromKes(m.platformFeeKes);
+        document.getElementById('calcShelfGainText').textContent = `Typical shelf-life extension: +${m.shelfGainDays} days`;
+
+        document.getElementById('calcAmbientGrossVal').textContent = formatMoneyFromKes(m.ambientGrossKes);
+        document.getElementById('calcChilledGrossVal').textContent = formatMoneyFromKes(m.chilledGrossKes);
+
+        const maxVal = Math.max(1, m.ambientGrossKes, m.chilledGrossKes);
+        document.getElementById('calcAmbientBar').style.width = `${Math.round((m.ambientGrossKes / maxVal) * 100)}%`;
+        document.getElementById('calcChilledBar').style.width = `${Math.round((m.chilledGrossKes / maxVal) * 100)}%`;
+      }
+
+      // Screen 3: Operator & Farmer Console
+      function renderOperatorConsole() {
+        const hubSelect = document.getElementById('batchHubSelect');
+        const telemSelect = document.getElementById('telemBatchSelect');
+
+        hubSelect.innerHTML = state.hubs
+          .map((h) => `<option value="${h.id}">${h.name} (${h.availableCapacityKg.toLocaleString('en-US')} kg free)</option>`)
+          .join('');
+
+        if (!state.batches.length) {
+          telemSelect.innerHTML = `<option value="">No batches available</option>`;
+        } else {
+          telemSelect.innerHTML = state.batches
+            .map((b) => `<option value="${b.id}">${b.commodity} — ${b.farmer} (${b.stage})</option>`)
+            .join('');
+        }
+
+        const listEl = document.getElementById('operatorBatchesList');
+        if (!state.batches.length) {
+          listEl.innerHTML = `<div class="rounded-xl border border-slate-800 bg-slate-950/70 p-6 text-center text-sm text-slate-400">No harvest batches registered yet. Use the form above to add one.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = state.batches
+          .map((b) => {
+            const stageIdx = LIFECYCLE_STAGES.indexOf(b.stage);
+            const nextStage = stageIdx >= 0 && stageIdx < LIFECYCLE_STAGES.length - 1 ? LIFECYCLE_STAGES[stageIdx + 1] : null;
+            const hub = getHubById(b.hubId);
+
+            return `
+              <div class="rounded-2xl border border-slate-800 bg-slate-950/75 p-4">
+                <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-sm font-bold text-white">${b.commodity}</span>
+                      <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                        ${b.stage}
+                      </span>
+                      <span class="text-xs text-slate-400">${b.qtyKg.toLocaleString('en-US')} kg · ${formatMoneyFromKes(b.unitPriceKes)}/kg</span>
+                    </div>
+                    <p class="mt-1 text-xs text-slate-400 break-words">
+                      Farmer: ${b.farmer} · Hub: ${hub ? hub.name : 'Unassigned'} · Temp: ${b.tempC}°C · RH: ${b.humidityPct}% · Spoilage: ${b.spoilagePct}%
+                    </p>
+                  </div>
+
+                  <div class="flex shrink-0 items-center gap-2">
+                    ${
+                      nextStage
+                        ? `<button
+                             type="button"
+                             data-advance-batch="${b.id}"
+                             class="min-h-[40px] rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+                           >
+                             Advance to ${nextStage}
+                           </button>`
+                        : `<span class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-300">Completed</span>`
+                    }
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        listEl.querySelectorAll('[data-advance-batch]').forEach((btn) => {
+          btn.addEventListener('click', () => advanceBatchStage(btn.getAttribute('data-advance-batch')));
+        });
+      }
+
+      function advanceBatchStage(batchId) {
+        const batch = state.batches.find((b) => b.id === batchId);
+        if (!batch) return;
+        const idx = LIFECYCLE_STAGES.indexOf(batch.stage);
+        if (idx < 0 || idx >= LIFECYCLE_STAGES.length - 1) return;
+
+        const next = LIFECYCLE_STAGES[idx + 1];
+        batch.stage = next;
+        if (next === 'Chilled') {
+          batch.gradeStatus = 'CHILLED';
+          batch.spoilagePct = Math.min(batch.spoilagePct, 4.0);
+        }
+        if (next === 'Sold') {
+          const grossKes = batch.qtyKg * (Number(batch.unitPriceKes) || 100);
+          const escrowPct = Number(state.monetization.escrowFeePct) || 5;
+          const feeKes = Math.round(grossKes * (escrowPct / 100));
+          state.ledger.unshift({
+            id: 'tx-' + Date.now(),
+            type: 'Batch Settlement',
+            description: `Settled ${batch.qtyKg} kg ${batch.commodity} (${batch.farmer})`,
+            grossKes,
+            platformFeeKes: feeKes,
+            savedKg: batch.gradeStatus === 'CHILLED' ? Math.round(batch.qtyKg * 0.25) : 0,
+            timestamp: new Date().toLocaleTimeString(),
+          });
+        }
+
+        saveState();
+        renderAll();
+        showToast(`${batch.commodity} batch moved to "${next}".`);
+      }
+
+      // Screen 4: Monetization & Revenue Engine
+      function renderMonetizationEngine() {
+        const m = state.monetization;
+        document.getElementById('cfgStorageComm').value = m.storageCommissionPct;
+        document.getElementById('cfgStorageCommVal').textContent = `${m.storageCommissionPct}%`;
+
+        document.getElementById('cfgEscrowFee').value = m.escrowFeePct;
+        document.getElementById('cfgEscrowFeeVal').textContent = `${m.escrowFeePct}%`;
+
+        document.getElementById('cfgProPrice').value = Math.round(fromKes(m.proPriceKes));
+        document.getElementById('cfgProSubs').value = m.proSubscribers;
+        document.getElementById('cfgFeaturedPrice').value = Math.round(fromKes(m.featuredPriceKes));
+        document.getElementById('cfgFeaturedCount').value = m.featuredCount;
+
+        const realizedCommKes = state.ledger.reduce((acc, item) => acc + (Number(item.platformFeeKes) || 0), 0);
+        const simCommKes = Number(m.simulatedCommissionKes) || 0;
+
+        // Projected monthly marketplace commission based on active cold capacity & average utilization
+        const totalHubKg = state.hubs.reduce((acc, h) => acc + (Number(h.totalCapacityKg) || 0), 0);
+        const avgRateKes =
+          state.hubs.length > 0
+            ? state.hubs.reduce((acc, h) => acc + (Number(h.rateKesPerKgDay) || 5), 0) / state.hubs.length
+            : 5;
+        const monthlyStorageGrossKes = totalHubKg * 0.65 * 22 * avgRateKes;
+        const projectedCommKes = Math.round(monthlyStorageGrossKes * ((Number(m.storageCommissionPct) || 12) / 100));
+
+        const saasMrrKes = (Number(m.proPriceKes) || 0) * (Number(m.proSubscribers) || 0);
+        const featuredMrrKes = (Number(m.featuredPriceKes) || 0) * (Number(m.featuredCount) || 0);
+        const totalCombinedKes = realizedCommKes + simCommKes + projectedCommKes + saasMrrKes + featuredMrrKes;
+
+        document.getElementById('revRealizedComm').textContent = formatMoneyFromKes(realizedCommKes + simCommKes);
+        document.getElementById('revProjectedComm').textContent = formatMoneyFromKes(projectedCommKes);
+        document.getElementById('revSaasMrr').textContent = formatMoneyFromKes(saasMrrKes);
+        document.getElementById('revFeaturedMrr').textContent = formatMoneyFromKes(featuredMrrKes);
+        document.getElementById('revTotalCombined').textContent = formatMoneyFromKes(totalCombinedKes);
+
+        const avgTake = (((Number(m.storageCommissionPct) || 12) + (Number(m.escrowFeePct) || 5)) / 2).toFixed(1);
+        document.getElementById('unitAvgTakeRate').textContent = `${avgTake}%`;
+
+        const recurringKes = saasMrrKes + featuredMrrKes;
+        const recurringSharePct = totalCombinedKes > 0 ? Math.round((recurringKes / totalCombinedKes) * 100) : 0;
+        document.getElementById('unitRecurringShare').textContent = `${recurringSharePct}%`;
+      }
+
+      // Event bindings
+      function bindEvents() {
+        document.getElementById('hgToastClose')?.addEventListener('click', () => {
+          document.getElementById('hgToast')?.classList.add('hidden');
+        });
+
+        document.querySelectorAll('.hg-nav-tab').forEach((tab) => {
+          tab.addEventListener('click', () => {
+            const target = tab.getAttribute('data-screen');
+            if (target) setScreen(target);
+          });
+        });
+
+        document.getElementById('roleSelector')?.addEventListener('change', (e) => {
+          state.role = e.target.value;
+          saveState();
+          renderRoleAndCurrencyHeader();
+          showToast(`Switched active workspace role to ${state.role}.`);
+        });
+
+        document.getElementById('currKesBtn')?.addEventListener('click', () => {
+          state.currency = 'KES';
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('currUsdBtn')?.addEventListener('click', () => {
+          state.currency = 'USD';
+          saveState();
+          renderAll();
+        });
+
+        // Marketplace filters
+        ['marketSearch', 'marketCommodityFilter', 'marketStorageFilter'].forEach((id) => {
+          document.getElementById(id)?.addEventListener('input', renderMarketplace);
+          document.getElementById(id)?.addEventListener('change', renderMarketplace);
+        });
+
+        // Calculator inputs
+        document.getElementById('calcCrop')?.addEventListener('change', (e) => {
+          const cropName = e.target.value;
+          const prof = CROP_PROFILES[cropName] || CROP_PROFILES['Avocados'];
+          state.calculator = {
+            ...state.calculator,
+            crop: cropName,
+            ambientSpoilagePct: prof.ambientSpoilagePct,
+            chilledSpoilagePct: prof.chilledSpoilagePct,
+            freshPriceKes: prof.freshPriceKes,
+            distressedPriceKes: prof.distressedPriceKes,
+            coolingFeeKesPerDay: prof.coolingFeeKesPerDay,
+          };
+          saveState();
+          renderCalculator();
+        });
+
+        document.getElementById('calcBatchQty')?.addEventListener('input', (e) => {
+          state.calculator.batchQty = Number(e.target.value) || 100;
+          saveState();
+          renderCalculator();
+        });
+
+        document.getElementById('calcDays')?.addEventListener('input', (e) => {
+          state.calculator.days = Number(e.target.value) || 1;
+          saveState();
+          renderCalculator();
+        });
+
+        document.getElementById('calcAmbientSpoilage')?.addEventListener('input', (e) => {
+          state.calculator.ambientSpoilagePct = Number(e.target.value) || 0;
+          saveState();
+          renderCalculator();
+        });
+
+        document.getElementById('calcChilledSpoilage')?.addEventListener('input', (e) => {
+          state.calculator.chilledSpoilagePct = Number(e.target.value) || 0;
+          saveState();
+          renderCalculator();
+        });
+
+        document.getElementById('calcFreshPrice')?.addEventListener('input', (e) => {
+          state.calculator.freshPriceKes = toKes(Number(e.target.value) || 0);
+          saveState();
+          renderCalculator();
+        });
+
+        document.getElementById('calcDistressedPrice')?.addEventListener('input', (e) => {
+          state.calculator.distressedPriceKes = toKes(Number(e.target.value) || 0);
+          saveState();
+          renderCalculator();
+        });
+
+        document.getElementById('calcCoolingFee')?.addEventListener('input', (e) => {
+          state.calculator.coolingFeeKesPerDay = toKes(Number(e.target.value) || 0);
+          saveState();
+          renderCalculator();
+        });
+
+        document.getElementById('calcResetCropDefaultsBtn')?.addEventListener('click', () => {
+          const prof = CROP_PROFILES[state.calculator.crop] || CROP_PROFILES['Avocados'];
+          state.calculator.ambientSpoilagePct = prof.ambientSpoilagePct;
+          state.calculator.chilledSpoilagePct = prof.chilledSpoilagePct;
+          state.calculator.freshPriceKes = prof.freshPriceKes;
+          state.calculator.distressedPriceKes = prof.distressedPriceKes;
+          state.calculator.coolingFeeKesPerDay = prof.coolingFeeKesPerDay;
+          saveState();
+          renderCalculator();
+          showToast(`Restored default spoilage & pricing benchmarks for ${state.calculator.crop}.`);
+        });
+
+        document.getElementById('calcLogScenarioBtn')?.addEventListener('click', () => {
+          const m = computeCalculatorMetrics();
+          state.monetization.simulatedCommissionKes = (Number(state.monetization.simulatedCommissionKes) || 0) + m.platformFeeKes;
+          state.monetization.simulatedSavedKg = (Number(state.monetization.simulatedSavedKg) || 0) + m.savedUnits;
+          saveState();
+          renderTopKpis();
+          renderMonetizationEngine();
+          showToast(`Logged ${formatMoneyFromKes(m.platformFeeKes)} simulated fee & ${m.savedUnits} saved units.`);
+        });
+
+        // Operator forms
+        document.getElementById('registerBatchForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const farmer = document.getElementById('batchFarmerName').value.trim();
+          const commodity = document.getElementById('batchCommodity').value;
+          const qtyKg = Math.max(10, Number(document.getElementById('batchQty').value) || 100);
+          const unitPriceKes = Math.max(1, toKes(Number(document.getElementById('batchUnitPrice').value) || 100));
+          const hubId = document.getElementById('batchHubSelect').value;
+          const prof = CROP_PROFILES[commodity] || CROP_PROFILES['Avocados'];
+
+          state.batches.unshift({
+            id: 'batch-' + Date.now(),
+            farmer,
+            commodity,
+            gradeStatus: 'AMBIENT',
+            hubId,
+            qtyKg,
+            unitPriceKes,
+            spoilagePct: Math.min(35, Math.round(prof.ambientSpoilagePct * 0.7)),
+            tempC: 25.0,
+            humidityPct: 65,
+            shelfGainDays: prof.shelfGainDays,
+            stage: 'Harvested',
+          });
+
+          saveState();
+          document.getElementById('batchFarmerName').value = '';
+          renderAll();
+          showToast(`Registered ${qtyKg} kg of ${commodity} from ${farmer}.`);
+        });
+
+        document.getElementById('registerHubForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('hubNameInput').value.trim();
+          const location = document.getElementById('hubLocationInput').value.trim();
+          const totalCapacityKg = Math.max(200, Number(document.getElementById('hubCapacityInput').value) || 5000);
+          const rateKesPerKgDay = Math.max(0.5, toKes(Number(document.getElementById('hubRateInput').value) || 5));
+          const powerType = document.getElementById('hubPowerInput').value;
+
+          state.hubs.unshift({
+            id: 'hub-' + Date.now(),
+            name,
+            location,
+            powerType,
+            tempC: 4.0,
+            humidityPct: 88,
+            totalCapacityKg,
+            availableCapacityKg: totalCapacityKg,
+            rateKesPerKgDay,
+            shelfExtensionDays: 14,
+            featured: false,
+          });
+
+          saveState();
+          document.getElementById('hubNameInput').value = '';
+          document.getElementById('hubLocationInput').value = '';
+          renderAll();
+          showToast(`Added cooling hub "${name}" (${totalCapacityKg.toLocaleString('en-US')} kg capacity).`);
+        });
+
+        document.getElementById('telemetryForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const batchId = document.getElementById('telemBatchSelect').value;
+          const batch = state.batches.find((b) => b.id === batchId);
+          if (!batch) {
+            showToast('Select a valid batch to log telemetry.');
+            return;
+          }
+          batch.tempC = Number(document.getElementById('telemTemp').value) || batch.tempC;
+          batch.humidityPct = Number(document.getElementById('telemHumidity').value) || batch.humidityPct;
+          batch.spoilagePct = Number(document.getElementById('telemSpoilage').value) || 0;
+
+          saveState();
+          renderOperatorConsole();
+          renderMarketplace();
+          showToast(`Updated telemetry for ${batch.commodity}: ${batch.tempC}°C, ${batch.humidityPct}% RH, ${batch.spoilagePct}% spoilage.`);
+        });
+
+        // Monetization inputs
+        document.getElementById('cfgStorageComm')?.addEventListener('input', (e) => {
+          state.monetization.storageCommissionPct = Number(e.target.value) || 12;
+          saveState();
+          renderMonetizationEngine();
+          renderCalculator();
+        });
+
+        document.getElementById('cfgEscrowFee')?.addEventListener('input', (e) => {
+          state.monetization.escrowFeePct = Number(e.target.value) || 5;
+          saveState();
+          renderMonetizationEngine();
+          renderCalculator();
+        });
+
+        document.getElementById('cfgProPrice')?.addEventListener('input', (e) => {
+          state.monetization.proPriceKes = toKes(Number(e.target.value) || 0);
+          saveState();
+          renderTopKpis();
+          renderMonetizationEngine();
+        });
+
+        document.getElementById('cfgProSubs')?.addEventListener('input', (e) => {
+          state.monetization.proSubscribers = Math.max(0, Number(e.target.value) || 0);
+          saveState();
+          renderTopKpis();
+          renderMonetizationEngine();
+        });
+
+        document.getElementById('cfgFeaturedPrice')?.addEventListener('input', (e) => {
+          state.monetization.featuredPriceKes = toKes(Number(e.target.value) || 0);
+          saveState();
+          renderTopKpis();
+          renderMonetizationEngine();
+        });
+
+        document.getElementById('cfgFeaturedCount')?.addEventListener('input', (e) => {
+          state.monetization.featuredCount = Math.max(0, Number(e.target.value) || 0);
+          saveState();
+          renderTopKpis();
+          renderMonetizationEngine();
+        });
+
+        // JSON Export / Import
+        document.getElementById('exportJsonBtn')?.addEventListener('click', () => {
+          try {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'harvestguard-coldchain-backup.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Exported HarvestGuard ColdChain JSON backup.');
+          } catch (err) {
+            showToast('Unable to export JSON backup in this browser.');
+          }
+        });
+
+        document.getElementById('importJsonInput')?.addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const text = await file.text();
+            const incoming = JSON.parse(text);
+            const def = getInitialState();
+            state = {
+              ...def,
+              ...incoming,
+              calculator: { ...def.calculator, ...(incoming.calculator || {}) },
+              monetization: { ...def.monetization, ...(incoming.monetization || {}) },
+            };
+            saveState();
+            setScreen(state.screen || 'marketplace');
+            showToast('Imported JSON backup successfully.');
+          } catch (err) {
+            showToast('Invalid JSON backup file.');
+          }
+          e.target.value = '';
+        });
+      }
+
+      function renderAll() {
+        renderRoleAndCurrencyHeader();
+        renderTopKpis();
+        renderMarketplace();
+        renderCalculator();
+        renderOperatorConsole();
+        renderMonetizationEngine();
+      }
+
+      function init() {
+        bindEvents();
+        setScreen(state.screen || 'marketplace');
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
